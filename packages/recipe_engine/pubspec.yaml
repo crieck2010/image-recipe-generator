@@ -1,0 +1,12 @@
+name: recipe_engine
+description: Pure Dart core engine for Image Recipe Generator. Ingredient and recipe data models, ingredient normalization, and (from Milestone 1) recipe matching and ranking. Zero UI framework imports; importable and testable standalone.
+version: 0.1.0
+publish_to: 'none'
+repository: https://github.com/crieck2010/image-recipe-generator
+
+environment:
+  sdk: ^3.14.3
+
+dev_dependencies:
+  lints: ^6.0.0
+  test: ^1.25.6

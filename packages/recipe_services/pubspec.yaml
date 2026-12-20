@@ -1,0 +1,16 @@
+name: recipe_services
+description: Service interfaces for Image Recipe Generator. Image recognition, recipe data access, and inventory storage each sit behind an interface here; concrete implementations live outside the engine and are swapped without touching it (decisions D-002 and D-004).
+version: 0.1.0
+publish_to: 'none'
+repository: https://github.com/crieck2010/image-recipe-generator
+
+environment:
+  sdk: ^3.14.3
+
+dependencies:
+  recipe_engine:
+    path: ../recipe_engine
+
+dev_dependencies:
+  lints: ^6.0.0
+  test: ^1.25.6

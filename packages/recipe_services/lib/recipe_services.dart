@@ -1,0 +1,12 @@
+/// Service interfaces for Image Recipe Generator.
+///
+/// Every external capability the app needs (image recognition, recipe
+/// data, inventory storage) is an interface in this package. The engine
+/// never imports this package. The UI talks to these interfaces, and
+/// concrete implementations are chosen in the app, so a provider can be
+/// swapped without rewriting the engine or the UI.
+library;
+
+export 'src/inventory_store.dart';
+export 'src/recognition_service.dart';
+export 'src/recipe_data_source.dart';
