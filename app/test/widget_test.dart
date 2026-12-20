@@ -24,7 +24,7 @@ class _FakeCorpus implements RecipeDataSource {
           id: 'scrambled',
           title: 'Scrambled Eggs',
           ingredients: const [
-            RecipeIngredient(ingredientName: 'eggs'),
+            RecipeIngredient(ingredientName: 'eggs', quantity: 4),
             RecipeIngredient(ingredientName: 'butter'),
             RecipeIngredient(ingredientName: 'salt'),
           ],
@@ -78,5 +78,15 @@ void main() {
       find.textContaining('Staples counted as on hand'),
       findsOneWidget,
     );
+
+    // Open the detail screen and scale the servings from 2 to 3.
+    await tester.tap(find.text('Scrambled Eggs'));
+    await tester.pumpAndSettle();
+    expect(find.text('Method'), findsOneWidget);
+    expect(find.text('Cook gently.'), findsOneWidget);
+    expect(find.text('4 eggs'), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.add_circle_outline));
+    await tester.pumpAndSettle();
+    expect(find.text('6 eggs'), findsOneWidget);
   });
 }

@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/services.dart' as flutter_services;
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:recipe_engine/recipe_engine.dart';
@@ -69,7 +70,7 @@ class _HomePageState extends State<HomePage> {
 
   Future<void> _load() async {
     _store = widget.store ?? await _defaultStore();
-    final dataSource = widget.dataSource ?? BuiltInRecipeDataSource();
+    final dataSource = widget.dataSource ?? await _defaultDataSource();
     final inventory = await _store!.loadInventory();
     final recipes = await dataSource.loadRecipes();
     if (!mounted) return;
@@ -78,6 +79,18 @@ class _HomePageState extends State<HomePage> {
       _recipes = recipes;
       _loading = false;
     });
+  }
+
+  /// The full corpus (Milestone 2, decision D-009): the bundled
+  /// TheMealDB data plus the project's own curated recipes as the
+  /// standing supplement.
+  Future<RecipeDataSource> _defaultDataSource() async {
+    final mealDbJson = await flutter_services.rootBundle
+        .loadString('assets/recipes_mealdb.json');
+    return CompositeRecipeDataSource([
+      BuiltInRecipeDataSource(),
+      MealDbDataSource(mealDbJson),
+    ]);
   }
 
   Future<InventoryStore> _defaultStore() async {
@@ -249,6 +262,23 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
+  // Results filter state (Milestone 2).
+  String _query = '';
+  int? _maxMinutes;
+  String? _mealType;
+  bool _vegetarianOnly = false;
+  bool _veganOnly = false;
+  final Set<String> _excludedAllergens = {};
+
+  RecipeFilter get _filter => RecipeFilter(
+        query: _query,
+        maxMinutes: _maxMinutes,
+        mealTypes: _mealType == null ? const {} : {_mealType!},
+        vegetarianOnly: _vegetarianOnly,
+        veganOnly: _veganOnly,
+        excludedAllergens: _excludedAllergens,
+      );
+
   Widget _recipesTab() {
     if (_inventory.isEmpty) {
       return const Center(
@@ -262,11 +292,14 @@ class _HomePageState extends State<HomePage> {
         ),
       );
     }
-    final matches = _matcher.match(
+    final allMatches = _matcher.match(
       inventory: _inventory,
       recipes: _recipes,
       staplesEnabled: _staplesEnabled,
     );
+    final filter = _filter;
+    final matches =
+        allMatches.where((m) => filter.allows(m.recipe)).toList();
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
@@ -283,10 +316,94 @@ class _HomePageState extends State<HomePage> {
                   'inventory.',
         ),
         const SizedBox(height: 12),
+        TextField(
+          decoration: const InputDecoration(
+            labelText: 'Search recipes',
+            prefixIcon: Icon(Icons.search),
+            border: OutlineInputBorder(),
+          ),
+          onChanged: (value) => setState(() => _query = value),
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          children: [
+            for (final type in const ['breakfast', 'lunch', 'dinner', 'snack'])
+              ChoiceChip(
+                label: Text(type),
+                selected: _mealType == type,
+                onSelected: (selected) =>
+                    setState(() => _mealType = selected ? type : null),
+              ),
+            for (final minutes in const [15, 30, 45])
+              ChoiceChip(
+                label: Text('under $minutes min'),
+                selected: _maxMinutes == minutes,
+                onSelected: (selected) =>
+                    setState(() => _maxMinutes = selected ? minutes : null),
+              ),
+            FilterChip(
+              label: const Text('Vegetarian'),
+              selected: _vegetarianOnly,
+              onSelected: (selected) =>
+                  setState(() => _vegetarianOnly = selected),
+            ),
+            FilterChip(
+              label: const Text('Vegan'),
+              selected: _veganOnly,
+              onSelected: (selected) => setState(() => _veganOnly = selected),
+            ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          children: [
+            for (final allergen in Allergens.names)
+              FilterChip(
+                label: Text('No $allergen'),
+                selected: _excludedAllergens.contains(allergen),
+                onSelected: (selected) => setState(() {
+                  if (selected) {
+                    _excludedAllergens.add(allergen);
+                  } else {
+                    _excludedAllergens.remove(allergen);
+                  }
+                }),
+              ),
+          ],
+        ),
+        if (_excludedAllergens.isNotEmpty)
+          const Padding(
+            padding: EdgeInsets.only(top: 4),
+            child: Text(
+              'Allergen filters check ingredient lists only. They are '
+              'not certified allergen data: an allergen can hide inside '
+              'a packaged or compound ingredient.',
+            ),
+          ),
+        if (_maxMinutes != null)
+          const Padding(
+            padding: EdgeInsets.only(top: 4),
+            child: Text(
+              'Recipes with no stated cooking time are hidden while a '
+              'time limit is set.',
+            ),
+          ),
+        const SizedBox(height: 8),
+        Text(
+          filter.isActive
+              ? '${matches.length} of ${allMatches.length} matches shown'
+              : '${matches.length} matches',
+        ),
+        const SizedBox(height: 8),
         if (matches.isEmpty)
           const Text(
-            'No recipe in the current set uses only what you have. '
-            'Adding a few more ingredients usually unlocks several.',
+            'No recipe you can cook fits these filters. Loosening a '
+            'filter, or adding a few more ingredients, usually unlocks '
+            'several.',
           ),
         for (final match in matches)
           Card(
@@ -298,14 +415,29 @@ class _HomePageState extends State<HomePage> {
                     '${match.recipe.totalMinutes} min',
                   if (match.recipe.servings != null)
                     'serves ${match.recipe.servings}',
+                  if (match.recipe.category != null) match.recipe.category!,
                   if (match.useFirstCount > 0)
                     'uses ${match.useFirstCount} use-first ingredient'
                         '${match.useFirstCount == 1 ? '' : 's'}',
                   'Uses: ${match.recipe.ingredients.map((l) => l.ingredientName).join(', ')}',
                 ].join('\n'),
               ),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => RecipeDetailPage(recipe: match.recipe),
+                  ),
+                );
+              },
             ),
           ),
+        const SizedBox(height: 16),
+        const Text(
+          'Recipe data and imagery: TheMealDB (themealdb.com), plus '
+          'recipes written for this app.',
+          textAlign: TextAlign.center,
+        ),
       ],
     );
   }
@@ -314,5 +446,148 @@ class _HomePageState extends State<HomePage> {
   void dispose() {
     _entryController.dispose();
     super.dispose();
+  }
+}
+
+/// Recipe detail screen (Milestone 2): quantities, servings, time,
+/// step by step instructions, and source attribution.
+///
+/// Servings scaling (decision D-008): when the recipe states servings,
+/// a stepper scales to the target servings. TheMealDB states no
+/// servings, so its recipes scale by a plain multiplier instead. Lines
+/// without a numeric quantity are shown exactly as written.
+class RecipeDetailPage extends StatefulWidget {
+  const RecipeDetailPage({super.key, required this.recipe});
+
+  final Recipe recipe;
+
+  @override
+  State<RecipeDetailPage> createState() => _RecipeDetailPageState();
+}
+
+class _RecipeDetailPageState extends State<RecipeDetailPage> {
+  static const _scaler = RecipeScaler();
+
+  late int _servings;
+  double _factor = 1;
+
+  @override
+  void initState() {
+    super.initState();
+    _servings = widget.recipe.servings ?? 1;
+  }
+
+  Recipe get _displayed {
+    final base = widget.recipe;
+    if (base.servings != null) {
+      return _scaler.scaleToServings(base, _servings);
+    }
+    return _scaler.scale(base, _factor);
+  }
+
+  String _lineText(RecipeIngredient line) {
+    final parts = <String>[
+      if (line.quantity != null) formatQuantity(line.quantity!),
+      if (line.unit != null) line.unit!,
+      line.ingredientName,
+    ];
+    return parts.join(' ');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final recipe = widget.recipe;
+    final displayed = _displayed;
+    return Scaffold(
+      appBar: AppBar(title: Text(recipe.title)),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Text(
+            [
+              if (recipe.totalMinutes != null) '${recipe.totalMinutes} min',
+              if (recipe.category != null) recipe.category!,
+              if (recipe.mealType != null) recipe.mealType!,
+            ].join(' · '),
+          ),
+          const SizedBox(height: 12),
+          if (recipe.servings != null) ...[
+            Row(
+              children: [
+                const Text('Servings'),
+                IconButton(
+                  icon: const Icon(Icons.remove_circle_outline),
+                  onPressed: _servings > 1
+                      ? () => setState(() => _servings--)
+                      : null,
+                ),
+                Text('$_servings'),
+                IconButton(
+                  icon: const Icon(Icons.add_circle_outline),
+                  onPressed: _servings < 24
+                      ? () => setState(() => _servings++)
+                      : null,
+                ),
+              ],
+            ),
+          ] else ...[
+            const Text('Scale quantities'),
+            const SizedBox(height: 4),
+            Wrap(
+              spacing: 8,
+              children: [
+                for (final factor in const [0.5, 1.0, 2.0, 3.0])
+                  ChoiceChip(
+                    label: Text('${formatQuantity(factor)}x'),
+                    selected: _factor == factor,
+                    onSelected: (_) => setState(() => _factor = factor),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            const Text(
+              'This recipe does not state servings, so quantities '
+              'scale by multiplier.',
+            ),
+          ],
+          const SizedBox(height: 12),
+          Text(
+            'Ingredients',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          for (final line in displayed.ingredients)
+            ListTile(
+              dense: true,
+              leading: const Icon(Icons.fiber_manual_record, size: 8),
+              title: Text(_lineText(line)),
+            ),
+          const SizedBox(height: 12),
+          Text(
+            'Method',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          for (var i = 0; i < recipe.instructions.length; i++)
+            ListTile(
+              dense: true,
+              leading: CircleAvatar(
+                radius: 12,
+                child: Text('${i + 1}', style: const TextStyle(fontSize: 11)),
+              ),
+              title: Text(recipe.instructions[i]),
+            ),
+          const SizedBox(height: 16),
+          if (recipe.id.startsWith('mealdb-'))
+            const Text(
+              'Recipe data: TheMealDB (themealdb.com)',
+              textAlign: TextAlign.center,
+            ),
+          if (recipe.sourceUrl != null)
+            Text(
+              'Source: ${recipe.sourceUrl}',
+              textAlign: TextAlign.center,
+            ),
+        ],
+      ),
+    );
   }
 }

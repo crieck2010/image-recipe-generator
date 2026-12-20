@@ -2,7 +2,7 @@ name: image_recipe_generator
 description: "Photograph your ingredients; get every recipe you can cook with what you have."
 publish_to: 'none'
 
-version: 0.2.0+2
+version: 0.3.0+3
 
 environment:
   sdk: ^3.14.3
@@ -25,3 +25,5 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/recipes_mealdb.json

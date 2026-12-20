@@ -2,6 +2,55 @@
 
 All notable changes to Image Recipe Generator are recorded here. Versions follow semantic versioning.
 
+## [0.3.0] - 2026-12-19
+
+Milestone 2: real recipe corpus (TheMealDB, decision D-009) and the
+recipe detail screen.
+
+### Added
+
+- Corpus: tools/fetch_mealdb.py pulls the full TheMealDB database
+  through the official API (development test key) and bundles it as
+  app/assets/recipes_mealdb.json: 790 meals, about 1.7 MB. Combined
+  with the 34 curated recipes through CompositeRecipeDataSource, the
+  app now matches against 824 recipes, fully offline.
+- Services: MealDbParser and MealDbDataSource (TheMealDB records to
+  engine recipes, measures split by the engine MeasureParser, category
+  mapped to meal type, source URL kept for attribution) and
+  CompositeRecipeDataSource (merge with id dedupe, first source wins).
+- Engine: MeasureParser (fractions, mixed numbers, unicode fractions,
+  attached units; ranges and vague measures keep their raw text) and
+  formatQuantity. RecipeScaler (scale by factor or to target servings,
+  D-008). RecipeFilter with title search, maximum time, meal type,
+  vegetarian and vegan (DietClassifier: category trusted, otherwise
+  computed from ingredients), and eight allergen exclusion sets
+  (Allergens), all computed from ingredient lists and labeled in the
+  UI as ingredient-based, not certified allergen data. Recipe gains
+  optional category and sourceUrl fields.
+- App: Cook now gains search, meal type and maximum time chips,
+  vegetarian and vegan filters, allergen exclusion chips with a plain
+  disclaimer, and a shown-of-total count. Recipe detail screen:
+  servings stepper (or multiplier chips when the recipe states no
+  servings), scaled ingredient quantities, numbered method steps, and
+  TheMealDB attribution on the results screen and on each of its
+  recipe pages.
+
+### Coverage, stated honestly
+
+- TheMealDB states no cooking times and no servings for any of its
+  790 recipes. The maximum time filter therefore only bites on the
+  curated recipes, and TheMealDB recipes scale by multiplier. All 790
+  have complete ingredient lists and instructions (verified by parsing
+  the real bundled corpus through the production parser and matcher).
+- TheMealDB's own counter says 793 meals; enumeration by first letter
+  through the official API yields 790. The bundled corpus is the 790.
+
+### Verified
+
+- scripts/check.sh green: analyzer clean in all three packages;
+  engine 27 tests, services 14 tests, app 1 widget test (now covering
+  detail navigation and servings scaling end to end).
+
 ## [0.2.0] - 2026-12-19
 
 Milestone 1: inventory and matching engine, no camera.

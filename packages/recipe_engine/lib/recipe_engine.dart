@@ -6,8 +6,11 @@
 /// Flutter: the UI and services depend on the engine, never the reverse.
 library;
 
+export 'src/filters.dart';
 export 'src/ingredient.dart';
 export 'src/matcher.dart';
+export 'src/measure_parser.dart';
 export 'src/normalizer.dart';
 export 'src/recipe.dart';
+export 'src/scaler.dart';
 export 'src/staples.dart';

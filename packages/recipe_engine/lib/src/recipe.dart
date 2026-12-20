@@ -33,6 +33,8 @@ class Recipe {
     this.servings,
     this.totalMinutes,
     this.mealType,
+    this.category,
+    this.sourceUrl,
   });
 
   final String id;
@@ -44,4 +46,28 @@ class Recipe {
 
   /// For example breakfast, lunch, dinner, snack.
   final String? mealType;
+
+  /// Source category as the corpus names it, for example TheMealDB's
+  /// Vegetarian, Seafood, or Dessert. Used by the diet filters when
+  /// present. Optional.
+  final String? category;
+
+  /// Where the recipe came from, for attribution where the license
+  /// requires it (decision D-009: TheMealDB is credited in the app).
+  /// Optional.
+  final String? sourceUrl;
+
+  Recipe copyWith({List<RecipeIngredient>? ingredients, int? servings}) {
+    return Recipe(
+      id: id,
+      title: title,
+      ingredients: ingredients ?? this.ingredients,
+      instructions: instructions,
+      servings: servings ?? this.servings,
+      totalMinutes: totalMinutes,
+      mealType: mealType,
+      category: category,
+      sourceUrl: sourceUrl,
+    );
+  }
 }

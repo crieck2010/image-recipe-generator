@@ -8,7 +8,9 @@
 library;
 
 export 'src/built_in_recipe_data_source.dart';
+export 'src/composite_recipe_data_source.dart';
 export 'src/inventory_store.dart';
+export 'src/mealdb_data_source.dart';
 export 'src/json_file_inventory_store.dart';
 export 'src/recognition_service.dart';
 export 'src/recipe_data_source.dart';
