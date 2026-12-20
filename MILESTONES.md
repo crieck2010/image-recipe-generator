@@ -1,7 +1,7 @@
 # Image Recipe Generator: Milestone Plan
 
 **Title:** Image Recipe Generator — Milestone Plan
-**Version:** v1.0.0
+**Version:** v1.0.1
 **Date:** 2026-12-19 (261219)
 **Author:** Muse, from Charlie Rieck's concept brief of 2026-12-19
 **Status:** Approved by Charlie Rieck on 2026-12-19. This is the governing milestone plan. Building proceeds one milestone at a time under the milestone build loop, each item reviewed by Charlie before the next begins.
@@ -77,7 +77,7 @@ Build order is dependency order. Each milestone is one reviewable unit under the
 
 ### Milestone 2: Real recipe corpus and recipe detail
 
-- Recipe corpus loaded from the dataset or API selected under Recommendation T5, with its license and cost recorded in the decision log.
+- Recipe corpus: TheMealDB, bundled into the app behind the RecipeDataSource interface (decision D-009, OQ-3 closed), with the project's own curated recipes as the standing supplement. License and cost are recorded in the decision log: free test key for development, one GBP 10 lifetime supporter payment before any public or store release, TheMealDB credited in the app.
 - Ingredient lines from real recipes normalized into the engine ingredient model, with quantities and units preserved for display.
 - Recipe detail screen: quantities, servings, time, step by step instructions, and source attribution where the license requires it.
 - Search and basic filters on results: maximum time, and meal type (breakfast, lunch, dinner, snack).
@@ -132,7 +132,7 @@ Each question names its owner and the milestone it blocks. Questions do not bloc
 
 1. **OQ-1, App name.** Image Recipe Generator is the working project name and the chat name. A store name is needed before Milestone 5. Owner: Charlie. Blocks: Milestone 5.
 2. **OQ-2, Recognition provider and budget.** Which cloud vision provider, and what cost per scan is acceptable? Owner: Charlie, on Muse's priced comparison. Blocks: Milestone 4.
-3. **OQ-3, Recipe data source.** Open dataset, commercial API, or both (dataset for prototype, API for release, per Recommendation T5)? Owner: Charlie, on Muse's comparison with license terms. Blocks: Milestone 2.
+3. **OQ-3, Recipe data source. CLOSED 2026-12-19 by decision D-009:** TheMealDB, bundled into the app behind the RecipeDataSource interface, with the project's own curated recipes as the standing supplement. Basis: recipe data source comparison v1.0.0 (Drive, Specs folder). No purchase yet: the free test key covers development; the GBP 10 lifetime supporter subscription is taken before any public or store release.
 4. **OQ-4, Quantities from photos.** A photo shows presence, not amount. Version 1 treats an ingredient as on hand in sufficient quantity and says so on the results screen. Is that acceptable for version 1? Owner: Charlie. Blocks: Milestone 1 acceptance wording only.
 5. **OQ-5, Photo privacy.** Photos leave the device only to the recognition provider, are not stored by the app after the scan, and are never used for training by us. The provider's own retention terms are part of the OQ-2 comparison. Owner: Charlie to confirm the policy. Blocks: Milestone 4.
 6. **OQ-6, Monetization model.** See Suggestion 7. Owner: Charlie. Blocks: nothing in version 1 unless Charlie rules otherwise.
@@ -161,6 +161,7 @@ Parked means recorded and deliberately not built, until Charlie's word. Listing 
 | Version | Date | Author | Change |
 |---|---|---|---|
 | v1.0.0 | 2026-12-19 | Muse | Approved by Charlie Rieck on 2026-12-19. Recommendations T1 to T7 become governing decisions D-001 to D-007 in the project decision log. Suggestions 1 to 3 adopted into version 1; Suggestions 4 to 6 parked; Suggestion 7 remains open as OQ-6. Milestone 0 plan approval item marked done. |
+| v1.0.1 | 2026-12-19 | Muse | OQ-3 closed by Charlie's ruling (decision D-009): TheMealDB bundled corpus named in Milestone 2 and in the OQ-3 entry. No other content changed. |
 | v0.1.0-draft | 2026-12-19 | Muse | First draft, from Charlie's concept brief of 2026-12-19 in the image recipe generator chat. Concept, core flow, technical recommendations T1 to T7, Milestones 0 to 6, suggestions, open questions, parked items, and risks recorded. Awaiting Charlie's approval, changes, or rulings on the open questions. |
 
-Project: Image Recipe Generator · Scheme: Personal #16a765 / Secondary #3c4043 / Tertiary #f9ab00 · Doc ID: 261219_image-recipe-generator-milestones_v1.0.0 | 2026-12-19
+Project: Image Recipe Generator · Scheme: Personal #16a765 / Secondary #3c4043 / Tertiary #f9ab00 · Doc ID: 261219_image-recipe-generator-milestones_v1.0.1 | 2026-12-19

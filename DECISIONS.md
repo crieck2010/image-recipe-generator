@@ -1,7 +1,7 @@
 # Image Recipe Generator: Decision Log
 
 **Title:** Image Recipe Generator — Decision Log
-**Version:** v1.0.0
+**Version:** v1.1.0
 **Date:** 2026-12-19 (261219)
 **Author:** Muse
 **Status:** Living document, approved decisions of record. New decisions are added by a new version of this log, never by editing a filed version in place.
@@ -23,15 +23,17 @@ All decisions below were made by Charlie Rieck on 2026-12-19, by approving the m
 | D-006 | 2026-12-19 | Guest first: no user account in version 1. Inventory lives on the device. Accounts and sync are parked. | Plan T6 |
 | D-007 | 2026-12-19 | Staples toggle, on by default: a short editable staples list (salt, black pepper, cooking oil, butter, flour, sugar, common dried spices) counts as always on hand, and the results screen says so plainly. | Plan T7 |
 | D-008 | 2026-12-19 | Suggestions adopted into version 1: allergy and diet filters (Milestone 2), use first ranking for perishables (Milestone 1), and servings scaling (Milestone 2). Suggestions parked: barcode scanning, expiry tracking, and nutrition estimates. Monetization remains open as OQ-6. | Plan Section 5 |
+| D-009 | 2026-12-19 | Recipe data source (OQ-3 closed): TheMealDB, bundled into the app behind the RecipeDataSource interface as the Milestone 2 corpus, with the project's own curated recipes (the Milestone 1 approach) as the standing supplement filling gaps over time. Basis: the recipe data source comparison v1.0.0 (Drive, Specs folder). TheMealDB is the only candidate passing all four hard tests: its license allows storing and shipping the data, the cost is one GBP 10 lifetime supporter payment instead of a monthly meter, its ingredient fields are structured, and it supports offline guest-first operation. Accepted trade-off, recorded plainly: 793 recipes. No purchase yet, by Charlie's ruling the same day: the free test key covers development, and the supporter subscription is taken before any public or store release. The app credits TheMealDB as the data source, as its paid terms require. | Charlie's ruling on the OQ-3 comparison, 2026-12-19 |
 
 ## Open decisions
 
-Open questions OQ-1 to OQ-7 are carried in the milestone plan v1.0.0, Section 6. When Charlie rules on one, the ruling is recorded here in the next version of this log and the plan is updated at its next version.
+Open questions OQ-1 to OQ-7 are carried in the milestone plan, Section 6. When Charlie rules on one, the ruling is recorded here in the next version of this log and the plan is updated at its next version. OQ-3 was ruled on 2026-12-19 and is closed by D-009; the milestone plan v1.0.1 records the closure.
 
 ## Date and Version History
 
 | Version | Date | Author | Change |
 |---|---|---|---|
 | v1.0.0 | 2026-12-19 | Muse | Log created at Milestone 0 with decisions D-001 to D-008, all from Charlie's approval of the milestone plan v1.0.0 on 2026-12-19. |
+| v1.1.0 | 2026-12-19 | Muse | D-009 added: Charlie's ruling on OQ-3 (TheMealDB bundled corpus, curated supplement, no purchase yet). |
 
-Project: Image Recipe Generator · Scheme: Personal #16a765 / Secondary #3c4043 / Tertiary #f9ab00 · Doc ID: 261219_image-recipe-generator-decision-log_v1.0.0 | 2026-12-19
+Project: Image Recipe Generator · Scheme: Personal #16a765 / Secondary #3c4043 / Tertiary #f9ab00 · Doc ID: 261219_image-recipe-generator-decision-log_v1.1.0 | 2026-12-19
