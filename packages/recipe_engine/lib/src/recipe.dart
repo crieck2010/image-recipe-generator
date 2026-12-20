@@ -1,3 +1,5 @@
+import 'normalizer.dart';
+
 /// One ingredient line of a [Recipe], with its quantity as written in the
 /// source recipe. Quantities are display and scaling data; matching in
 /// version 1 works on ingredient presence, per decision recorded in the
@@ -15,7 +17,10 @@ class RecipeIngredient {
   /// Unit, where the source recipe gives one, for example grams or cups.
   final String? unit;
 
-  String get normalizedName => ingredientName.toLowerCase().trim();
+  /// Canonical matching key, produced by the same normalizer the
+  /// inventory uses, so both sides of a match are normalized identically.
+  String get normalizedName =>
+      const IngredientNormalizer().normalize(ingredientName);
 }
 
 /// A recipe from the recipe corpus (Milestone 2 loads the real corpus).

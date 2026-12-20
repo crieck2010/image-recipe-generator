@@ -7,4 +7,7 @@
 library;
 
 export 'src/ingredient.dart';
+export 'src/matcher.dart';
+export 'src/normalizer.dart';
 export 'src/recipe.dart';
+export 'src/staples.dart';

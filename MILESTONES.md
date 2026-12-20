@@ -73,6 +73,7 @@ Build order is dependency order. Each milestone is one reviewable unit under the
 - Results screen showing Cook now recipes from a small built-in test corpus of about 30 recipes.
 - Engine unit tests covering normalization, synonym handling, staples handling, and matching.
 - **Done when:** typing a realistic inventory produces correct Cook now results against the test corpus, and the engine test suite passes.
+- **Status, 2026-12-19:** Built and verified. Normalizer with synonym table, staples set, and matcher are in the engine with 14 engine tests; the JSON file inventory store and a 34-recipe built-in corpus are in services with 8 tests, including an end-to-end realistic-inventory match test; the app has the two-tab inventory and Cook now UI with a passing end-to-end widget test. Ranking runs use-first ingredients first (D-008), then fewest uncommon ingredients, then shortest time. scripts/check.sh is fully green. Delivered as app version 0.2.0 (see CHANGELOG). Approved by Charlie and committed 2026-12-19.
 
 ### Milestone 2: Real recipe corpus and recipe detail
 

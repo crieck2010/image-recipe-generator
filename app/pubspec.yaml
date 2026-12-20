@@ -2,7 +2,7 @@ name: image_recipe_generator
 description: "Photograph your ingredients; get every recipe you can cook with what you have."
 publish_to: 'none'
 
-version: 0.1.0+1
+version: 0.2.0+2
 
 environment:
   sdk: ^3.14.3
@@ -12,6 +12,7 @@ dependencies:
     sdk: flutter
   material_ui: ^1.1.0
   cupertino_icons: ^1.0.8
+  path_provider: ^2.1.5
   recipe_engine:
     path: ../packages/recipe_engine
   recipe_services:

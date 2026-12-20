@@ -1,9 +1,11 @@
+import 'normalizer.dart';
+
 /// An ingredient the user has on hand.
 ///
-/// [normalizedName] is the matching key: two ingredients with the same
-/// normalized name are the same ingredient, however they were typed or
-/// recognized. Synonym handling (for example scallion and green onion)
-/// lands in Milestone 1 with the normalization table.
+/// [normalizedName] is the matching key, produced by
+/// [IngredientNormalizer]: two ingredients with the same normalized
+/// name are the same ingredient, however they were typed or recognized,
+/// and synonyms (scallion, green onion) collapse to one canonical name.
 class Ingredient {
   Ingredient({
     required String name,
@@ -26,8 +28,35 @@ class Ingredient {
   /// ingredients rank higher (Milestone 1 ranking).
   final bool useFirst;
 
-  /// Lowercased, trimmed name used as the matching key.
-  String get normalizedName => name.toLowerCase().trim();
+  static const IngredientNormalizer _normalizer = IngredientNormalizer();
+
+  /// Canonical matching key for this ingredient.
+  String get normalizedName => _normalizer.normalize(name);
+
+  Ingredient copyWith({bool? useFirst, String? category, bool? perishable}) {
+    return Ingredient(
+      name: name,
+      category: category ?? this.category,
+      perishable: perishable ?? this.perishable,
+      useFirst: useFirst ?? this.useFirst,
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+        'name': name,
+        'category': category,
+        'perishable': perishable,
+        'useFirst': useFirst,
+      };
+
+  factory Ingredient.fromJson(Map<String, Object?> json) {
+    return Ingredient(
+      name: json['name'] as String,
+      category: json['category'] as String?,
+      perishable: json['perishable'] as bool? ?? false,
+      useFirst: json['useFirst'] as bool? ?? false,
+    );
+  }
 
   @override
   bool operator ==(Object other) =>
