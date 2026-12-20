@@ -111,6 +111,8 @@ milestone's own condition; nothing is silently swapped. Approved by Charlie and 
 - A small fixed test set of real kitchen photos, agreed with Charlie, used to measure recognition accuracy honestly before this milestone is called done.
 - **Done when:** the photo to inventory to recipes flow works end to end on the test photo set, and the measured recognition accuracy on that set is recorded in this document, whatever the number is.
 
+Provider ruled 2026-12-20 (D-010, OQ-2 closed): the Gemini API, Flash-Lite class, per the recognition provider comparison v1.0.0 in Drive Specs. Development on the free tier with our own test photos only; paid-tier key before any public release; no purchase yet. The RecognitionService interface stays provider-neutral so an on-device ML Kit implementation can be added later behind the same interface (Charlie's instruction, recorded in D-010).
+
 ### Milestone 5: Android beta release
 
 - Signed Android build, versioned, with a changelog entry.
