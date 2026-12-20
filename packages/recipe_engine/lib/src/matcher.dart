@@ -12,6 +12,7 @@ class RecipeMatch {
   const RecipeMatch({
     required this.recipe,
     required this.missingIngredients,
+    required this.missingDisplayNames,
     required this.useFirstCount,
     required this.uncommonCount,
   });
@@ -21,6 +22,11 @@ class RecipeMatch {
   /// Normalized names of required ingredients that are neither in the
   /// inventory nor, when the staples toggle is on, in the staples set.
   final List<String> missingIngredients;
+
+  /// The same missing ingredients as the recipe itself names them, for
+  /// display and for the shopping list (Milestone 3). Parallel to
+  /// [missingIngredients].
+  final List<String> missingDisplayNames;
 
   /// How many of the recipe's ingredients the user marked use first.
   /// Adopted ranking signal, decision D-008.
@@ -66,6 +72,7 @@ class RecipeMatcher {
     final activeStaples = staplesEnabled ? (staples ?? Staples.defaults()) : null;
 
     final missing = <String>[];
+    final missingDisplay = <String>[];
     var useFirstCount = 0;
     var uncommonCount = 0;
     for (final line in recipe.ingredients) {
@@ -77,11 +84,15 @@ class RecipeMatcher {
       if (!_defaultStaples.contains(key)) uncommonCount++;
       
       if (useFirst.contains(key)) useFirstCount++;
-      if (!onHand.contains(key) && !isStaple) missing.add(key);
+      if (!onHand.contains(key) && !isStaple) {
+        missing.add(key);
+        missingDisplay.add(line.ingredientName);
+      }
     }
     return RecipeMatch(
       recipe: recipe,
       missingIngredients: missing,
+      missingDisplayNames: missingDisplay,
       useFirstCount: useFirstCount,
       uncommonCount: uncommonCount,
     );
@@ -108,6 +119,42 @@ class RecipeMatcher {
         .toList();
     matches.sort(_compare);
     return matches;
+  }
+
+  /// Near matches for the buy-N parameterization (Milestone 3):
+  /// recipes missing between 1 and [maxMissing] ingredients, ranked by
+  /// fewest missing first, then by the same signals as [match].
+  List<RecipeMatch> nearMatches({
+    required Iterable<Ingredient> inventory,
+    required Iterable<Recipe> recipes,
+    required int maxMissing,
+    Staples? staples,
+    bool staplesEnabled = true,
+  }) {
+    if (maxMissing <= 0) return const [];
+    final inventoryList = inventory.toList();
+    final results = recipes
+        .map(
+          (r) => evaluate(
+            r,
+            inventory: inventoryList,
+            staples: staples,
+            staplesEnabled: staplesEnabled,
+          ),
+        )
+        .where(
+          (m) =>
+              m.missingIngredients.isNotEmpty &&
+              m.missingIngredients.length <= maxMissing,
+        )
+        .toList();
+    results.sort((a, b) {
+      final byMissing =
+          a.missingIngredients.length.compareTo(b.missingIngredients.length);
+      if (byMissing != 0) return byMissing;
+      return _compare(a, b);
+    });
+    return results;
   }
 
   int _compare(RecipeMatch a, RecipeMatch b) {

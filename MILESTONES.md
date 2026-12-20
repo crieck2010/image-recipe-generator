@@ -92,6 +92,16 @@ Build order is dependency order. Each milestone is one reviewable unit under the
 - Substitutions are displayed where the corpus carries them (for example lemon juice for lime juice), clearly marked as substitutions, never silently swapped.
 - **Done when:** setting N to 2 on a known test inventory returns exactly the recipes missing 1 or 2 ingredients, each with the correct missing items, and the shopping list matches the chosen recipes.
 
+Status (2026-12-20): built as app version 0.4.0. nearMatches in the
+engine (fewest missing first, then the usual ranking signals), the
+buy-N control and second results group on Cook now, and a persistent
+shopping list behind a ShoppingListStore interface with plain-text
+copy-out. 51 tests green, including the done-when scenario as an
+engine test and a full widget flow. Substitutions: neither corpus
+carries substitution data (TheMealDB has no substitution field, the
+curated corpus defines none), so none are displayed, per this
+milestone's own condition; nothing is silently swapped. Approved by Charlie and committed 2026-12-20.
+
 ### Milestone 4: Image recognition
 
 - Camera capture inside the app plus pick from photo library. Multiple photos per scan session (fridge, pantry, cupboards as separate photos).

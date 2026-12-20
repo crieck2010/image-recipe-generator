@@ -53,7 +53,11 @@ void main() {
   ) async {
     final store = _MemoryStore();
     await tester.pumpWidget(
-      ImageRecipeApp(store: store, dataSource: _FakeCorpus()),
+      ImageRecipeApp(
+        store: store,
+        dataSource: _FakeCorpus(),
+        shoppingStore: InMemoryShoppingListStore(),
+      ),
     );
     await tester.pumpAndSettle();
 
@@ -88,5 +92,64 @@ void main() {
     await tester.tap(find.byIcon(Icons.add_circle_outline));
     await tester.pumpAndSettle();
     expect(find.text('6 eggs'), findsOneWidget);
+  });
+
+  testWidgets('buy 2 more unlocks near matches and fills the shopping list', (
+    WidgetTester tester,
+  ) async {
+    final store = _MemoryStore();
+    await tester.pumpWidget(
+      ImageRecipeApp(
+        store: store,
+        dataSource: _FakeCorpus(),
+        shoppingStore: InMemoryShoppingListStore(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField), 'Eggs');
+    await tester.tap(find.text('Add'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cook now'));
+    await tester.pumpAndSettle();
+
+    // With buy 0, fried rice (missing rice and soy sauce) is absent.
+    expect(find.text('Egg Fried Rice'), findsNothing);
+
+    // Set willing-to-buy to 2.
+    await tester.scrollUntilVisible(
+      find.text('Willing to buy up to'),
+      200,
+      scrollable: find.descendant(of: find.byType(ListView), matching: find.byType(Scrollable)).first,
+    );
+    await tester.tap(find.widgetWithText(ChoiceChip, '2'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Egg Fried Rice'),
+      200,
+      scrollable: find.descendant(of: find.byType(ListView), matching: find.byType(Scrollable)).first,
+    );
+    expect(find.text('Egg Fried Rice'), findsOneWidget);
+    expect(find.text('Missing: rice, soy sauce'), findsOneWidget);
+
+    // Add its missing ingredients to the shopping list and open it.
+    // (Buttered Toast is also a near match with its own add button,
+    // so target the button inside the Egg Fried Rice card.)
+    final addButton = find.descendant(
+      of: find.ancestor(
+        of: find.text('Egg Fried Rice'),
+        matching: find.byType(Card),
+      ),
+      matching: find.byIcon(Icons.playlist_add),
+    );
+    await tester.ensureVisible(addButton);
+    await tester.pumpAndSettle();
+    await tester.tap(addButton);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.shopping_basket_outlined));
+    await tester.pumpAndSettle();
+    expect(find.text('rice'), findsOneWidget);
+    expect(find.text('soy sauce'), findsOneWidget);
+    expect(find.text('for Egg Fried Rice'), findsWidgets);
   });
 }

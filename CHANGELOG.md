@@ -2,6 +2,37 @@
 
 All notable changes to Image Recipe Generator are recorded here. Versions follow semantic versioning.
 
+## [0.4.0] - 2026-12-20
+
+### Added
+- Milestone 3, the buy-N parameterization: a "Willing to buy up to N
+  ingredients" control on the Cook now tab (0 to 5, default 0). With
+  N above 0, a second results group shows recipes missing 1 to N
+  ingredients, ranked fewest missing first, each card naming its
+  missing ingredients.
+- Engine: RecipeMatcher.nearMatches with the same staples handling as
+  full matching; RecipeMatch now also carries the missing ingredients
+  in the recipe's own words for display.
+- Shopping list: add a near match's missing ingredients from its
+  card, across as many recipes as you like; the list deduplicates,
+  names the recipes each item unlocks, persists on device
+  (JsonFileShoppingListStore behind a ShoppingListStore interface),
+  and copies out as plain text. Basket icon in the app bar with a
+  count badge.
+- Tests: 51 total (33 engine, 16 services, 2 app widget), including
+  the milestone's done-when scenario as an engine test (N of 2 on a
+  known inventory returns exactly the recipes missing 1 or 2, with
+  the correct items) and a widget test driving the whole flow.
+
+### Noted
+- Substitutions: neither corpus carries substitution data
+  (TheMealDB has no substitution field; the curated corpus defines
+  none), so v1 displays no substitutions, per the milestone's "where
+  the corpus carries them" condition. Nothing is ever silently
+  swapped in a recipe.
+- Load failures in the app now degrade to an empty state instead of
+  an endless loading spinner.
+
 ## [0.3.0] - 2026-12-19
 
 Milestone 2: real recipe corpus (TheMealDB, decision D-009) and the

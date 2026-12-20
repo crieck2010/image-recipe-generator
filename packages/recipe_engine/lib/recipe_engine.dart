@@ -13,4 +13,5 @@ export 'src/measure_parser.dart';
 export 'src/normalizer.dart';
 export 'src/recipe.dart';
 export 'src/scaler.dart';
+export 'src/shopping_list.dart';
 export 'src/staples.dart';

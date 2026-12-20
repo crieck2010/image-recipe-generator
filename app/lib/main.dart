@@ -19,13 +19,16 @@ void main() {
 /// file is only the thin UI over it and the service interfaces, per
 /// decision D-002.
 class ImageRecipeApp extends StatelessWidget {
-  const ImageRecipeApp({super.key, this.store, this.dataSource});
+  const ImageRecipeApp({super.key, this.store, this.dataSource, this.shoppingStore});
 
   /// Injectable for tests; defaults to the on-device JSON file store.
   final InventoryStore? store;
 
   /// Injectable for tests; defaults to the built-in test corpus.
   final RecipeDataSource? dataSource;
+
+  /// Injectable for tests; defaults to a JSON file beside the inventory.
+  final ShoppingListStore? shoppingStore;
 
   @override
   Widget build(BuildContext context) {
@@ -34,16 +37,21 @@ class ImageRecipeApp extends StatelessWidget {
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.green),
       ),
-      home: HomePage(store: store, dataSource: dataSource),
+      home: HomePage(
+        store: store,
+        dataSource: dataSource,
+        shoppingStore: shoppingStore,
+      ),
     );
   }
 }
 
 class HomePage extends StatefulWidget {
-  const HomePage({super.key, this.store, this.dataSource});
+  const HomePage({super.key, this.store, this.dataSource, this.shoppingStore});
 
   final InventoryStore? store;
   final RecipeDataSource? dataSource;
+  final ShoppingListStore? shoppingStore;
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -56,8 +64,10 @@ class _HomePageState extends State<HomePage> {
   final _entryController = TextEditingController();
 
   InventoryStore? _store;
+  ShoppingListStore? _shoppingStore;
   List<Ingredient> _inventory = [];
   List<Recipe> _recipes = [];
+  List<ShoppingListItem> _shoppingList = [];
   bool _staplesEnabled = true;
   int _tab = 0;
   bool _loading = true;
@@ -69,16 +79,117 @@ class _HomePageState extends State<HomePage> {
   }
 
   Future<void> _load() async {
-    _store = widget.store ?? await _defaultStore();
-    final dataSource = widget.dataSource ?? await _defaultDataSource();
-    final inventory = await _store!.loadInventory();
-    final recipes = await dataSource.loadRecipes();
-    if (!mounted) return;
-    setState(() {
-      _inventory = inventory;
-      _recipes = recipes;
-      _loading = false;
+    // Any store failure degrades to empty state, never an endless
+    // loading spinner: the app must always reach a usable screen.
+    try {
+      _store = widget.store ?? await _defaultStore();
+      _shoppingStore = widget.shoppingStore ?? await _defaultShoppingStore();
+      final dataSource = widget.dataSource ?? await _defaultDataSource();
+      final inventory = await _store!.loadInventory();
+      final recipes = await dataSource.loadRecipes();
+      final shoppingList = await _shoppingStore!.load();
+      if (!mounted) return;
+      setState(() {
+        _inventory = inventory;
+        _recipes = recipes;
+        _shoppingList = shoppingList;
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _loading = false);
+    }
+  }
+
+  Future<ShoppingListStore> _defaultShoppingStore() async {
+    final dir = await getApplicationDocumentsDirectory();
+    return JsonFileShoppingListStore(File('${dir.path}/shopping_list.json'));
+  }
+
+  Future<void> _persistShoppingList() async {
+    await _shoppingStore?.save(_shoppingList);
+  }
+
+  /// True when every missing ingredient of [match] is on the shopping
+  /// list credited to this recipe.
+  bool _isOnShoppingList(RecipeMatch match) {
+    const normalizer = IngredientNormalizer();
+    return match.missingIngredients.every((key) {
+      return _shoppingList.any(
+        (item) =>
+            normalizer.normalize(item.displayName) == key &&
+            item.forRecipes.contains(match.recipe.title),
+      );
     });
+  }
+
+  void _toggleShoppingList(RecipeMatch match) {
+    const normalizer = IngredientNormalizer();
+    setState(() {
+      if (_isOnShoppingList(match)) {
+        _shoppingList = [
+          for (final item in _shoppingList)
+            if (match.missingIngredients
+                .contains(normalizer.normalize(item.displayName)))
+              ShoppingListItem(
+                displayName: item.displayName,
+                forRecipes: [
+                  for (final title in item.forRecipes)
+                    if (title != match.recipe.title) title,
+                ],
+              )
+            else
+              item,
+        ]..removeWhere((item) => item.forRecipes.isEmpty);
+      } else {
+        final items = [..._shoppingList];
+        for (var i = 0; i < match.missingIngredients.length; i++) {
+          final key = match.missingIngredients[i];
+          final index = items.indexWhere(
+            (item) => normalizer.normalize(item.displayName) == key,
+          );
+          if (index >= 0) {
+            final existing = items[index];
+            if (!existing.forRecipes.contains(match.recipe.title)) {
+              items[index] = ShoppingListItem(
+                displayName: existing.displayName,
+                forRecipes: [...existing.forRecipes, match.recipe.title],
+              );
+            }
+          } else {
+            items.add(
+              ShoppingListItem(
+                displayName: match.missingDisplayNames[i],
+                forRecipes: [match.recipe.title],
+              ),
+            );
+          }
+        }
+        items.sort((a, b) => a.displayName.compareTo(b.displayName));
+        _shoppingList = items;
+      }
+    });
+    _persistShoppingList();
+  }
+
+  void _openShoppingList() {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => ShoppingListPage(
+          items: _shoppingList,
+          onRemove: (item) {
+            setState(() {
+              _shoppingList = _shoppingList.where((i) => i != item).toList();
+            });
+            _persistShoppingList();
+          },
+          onClear: () {
+            setState(() => _shoppingList = []);
+            _persistShoppingList();
+          },
+        ),
+      ),
+    );
   }
 
   /// The full corpus (Milestone 2, decision D-009): the bundled
@@ -156,7 +267,20 @@ class _HomePageState extends State<HomePage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Image Recipe Generator')),
+      appBar: AppBar(
+        title: const Text('Image Recipe Generator'),
+        actions: [
+          IconButton(
+            icon: Badge(
+              label: Text('${_shoppingList.length}'),
+              isLabelVisible: _shoppingList.isNotEmpty,
+              child: const Icon(Icons.shopping_basket_outlined),
+            ),
+            tooltip: 'Shopping list',
+            onPressed: _openShoppingList,
+          ),
+        ],
+      ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _tab == 0
@@ -433,6 +557,34 @@ class _HomePageState extends State<HomePage> {
             ),
           ),
         const SizedBox(height: 16),
+        const Divider(),
+        Text(
+          'Willing to buy up to',
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
+        const SizedBox(height: 4),
+        Wrap(
+          spacing: 8,
+          children: [
+            for (var n = 0; n <= 5; n++)
+              ChoiceChip(
+                label: Text('$n'),
+                selected: _buyN == n,
+                onSelected: (_) => setState(() => _buyN = n),
+              ),
+          ],
+        ),
+        const Text('more ingredients'),
+        if (_buyN > 0) ...[
+          const SizedBox(height: 12),
+          Text(
+            'With up to $_buyN more ingredient${_buyN == 1 ? '' : 's'}',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          const SizedBox(height: 8),
+          ..._nearMatchCards(),
+        ],
+        const SizedBox(height: 16),
         const Text(
           'Recipe data and imagery: TheMealDB (themealdb.com), plus '
           'recipes written for this app.',
@@ -442,10 +594,157 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
+  // Buy-N state (Milestone 3).
+  int _buyN = 0;
+
+  List<Widget> _nearMatchCards() {
+    final near = _matcher
+        .nearMatches(
+          inventory: _inventory,
+          recipes: _recipes,
+          maxMissing: _buyN,
+          staplesEnabled: _staplesEnabled,
+        )
+        .where((m) => _filter.allows(m.recipe))
+        .toList();
+    if (near.isEmpty) {
+      return const [
+        Text('No recipes are within that many ingredients of what you have.'),
+      ];
+    }
+    return [
+      for (final match in near)
+        Card(
+          child: ListTile(
+            title: Text(match.recipe.title),
+            subtitle: Text(
+              'Missing: ${match.missingDisplayNames.join(', ')}',
+            ),
+            trailing: IconButton(
+              icon: Icon(
+                _isOnShoppingList(match)
+                    ? Icons.playlist_add_check
+                    : Icons.playlist_add,
+              ),
+              tooltip: _isOnShoppingList(match)
+                  ? 'Remove missing ingredients from shopping list'
+                  : 'Add missing ingredients to shopping list',
+              onPressed: () => _toggleShoppingList(match),
+            ),
+            onTap: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => RecipeDetailPage(recipe: match.recipe),
+                ),
+              );
+            },
+          ),
+        ),
+    ];
+  }
+
   @override
   void dispose() {
     _entryController.dispose();
     super.dispose();
+  }
+}
+
+/// Shopping list screen (Milestone 3): the collected missing
+/// ingredients, each naming the recipes it unlocks, shareable as
+/// plain text through the clipboard.
+class ShoppingListPage extends StatefulWidget {
+  const ShoppingListPage({
+    super.key,
+    required this.items,
+    required this.onRemove,
+    required this.onClear,
+  });
+
+  final List<ShoppingListItem> items;
+  final void Function(ShoppingListItem item) onRemove;
+  final void Function() onClear;
+
+  @override
+  State<ShoppingListPage> createState() => _ShoppingListPageState();
+}
+
+class _ShoppingListPageState extends State<ShoppingListPage> {
+  late List<ShoppingListItem> items;
+
+  @override
+  void initState() {
+    super.initState();
+    items = List.of(widget.items);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Shopping list'),
+        actions: [
+          if (items.isNotEmpty)
+            IconButton(
+              icon: const Icon(Icons.delete_sweep_outlined),
+              tooltip: 'Clear list',
+              onPressed: () {
+                widget.onClear();
+                Navigator.of(context).pop();
+              },
+            ),
+        ],
+      ),
+      body: items.isEmpty
+          ? const Center(
+              child: Padding(
+                padding: EdgeInsets.all(24),
+                child: Text(
+                  'Nothing on the list yet. Set "Willing to buy up to" '
+                  'above zero on the Cook now tab and add a recipe\'s '
+                  'missing ingredients.',
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            )
+          : ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                for (final item in items)
+                  ListTile(
+                    title: Text(item.displayName),
+                    subtitle: Text('for ${item.forRecipes.join(', ')}'),
+                    trailing: IconButton(
+                      icon: const Icon(Icons.delete_outline),
+                      tooltip: 'Remove',
+                      onPressed: () {
+                        widget.onRemove(item);
+                        setState(() => items.remove(item));
+                      },
+                    ),
+                  ),
+                const SizedBox(height: 16),
+                FilledButton.icon(
+                  icon: const Icon(Icons.copy),
+                  label: const Text('Copy as plain text'),
+                  onPressed: () async {
+                    final text =
+                        const ShoppingListBuilder().toPlainText(items);
+                    await flutter_services.Clipboard.setData(
+                      flutter_services.ClipboardData(text: text),
+                    );
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Shopping list copied as plain text'),
+                        ),
+                      );
+                    }
+                  },
+                ),
+              ],
+            ),
+    );
   }
 }
 
