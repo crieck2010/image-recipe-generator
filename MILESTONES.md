@@ -113,6 +113,8 @@ milestone's own condition; nothing is silently swapped. Approved by Charlie and 
 
 Provider ruled 2026-12-20 (D-010, OQ-2 closed): the Gemini API, Flash-Lite class, per the recognition provider comparison v1.0.0 in Drive Specs. Development on the free tier with our own test photos only; paid-tier key before any public release; no purchase yet. The RecognitionService interface stays provider-neutral so an on-device ML Kit implementation can be added later behind the same interface (Charlie's instruction, recorded in D-010).
 
+Test photo set received 2026-12-21: 7 of Charlie's own fridge, pantry, and freezer photos, with a ground-truth manifest confirmed correct by Charlie the same day (test-photo-set/MANIFEST.md in this repo; the photo files are held locally pending his ruling on committing personal photos to a public repo). The set includes two framings of the same fridge shelf as a consistency pair, plus deliberate hard cases: a lidded pot and a paper bag with unknown contents, and a non-food distractor. Next step before any M4 code: the Milestone 4 spec sheet, per the project's spec-before-code rule.
+
 ### Milestone 5: Android beta release
 
 - Signed Android build, versioned, with a changelog entry.
